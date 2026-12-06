@@ -2,14 +2,17 @@
 
 # TokenReel
 
-**Turn plain text and technical content into animated, narrated, captioned short videos.**
-Offline-first. No watermark. No cloud TTS. Secure by default.
+**Write the script. Get a Short or Reel that animates your code, flows and math.**
+Runs on your machine. No watermark, no cloud TTS, no API keys.
 
 [![CI](https://github.com/sunilgentyala/tokenreel/actions/workflows/ci.yml/badge.svg)](https://github.com/sunilgentyala/tokenreel/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/tokenreel)](https://pypi.org/project/tokenreel/)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 
 <img src="assets/demo.gif" alt="TokenReel demo: text, flow, math and code scenes with burned-in captions" width="270">
+
+[Quick start](#quick-start) | [Why it is different](#why-tokenreel-is-different) | [Give feedback](#feedback-and-show-your-video)
 
 </div>
 
@@ -20,16 +23,43 @@ captions them for Shorts and Reels (1080x1920).
 
 | Your text | Scene it becomes |
 |---|---|
-| Prose | **Explainer** card with keyword chips |
+| Prose | **Explainer** card with keyword chips, optionally over moving b-roll |
 | "First ... Then ... Finally ..." | **Flow** diagram with numbered steps and arrows |
 | Equations and numbers (`x = n / m`, `O(1)`) | **Math** card, spoken as words ("n over m") |
 | Fenced code blocks | **Code** panel with line numbers and syntax colors |
 
-## Why another video generator
+Plus offline narration, word-by-word highlighted captions, optional background music that ducks
+under the voice, and an MCP server so an AI agent can make the video for you.
 
-The popular free tools compose stock footage from a topic. They do not animate code, flows or
-math, and caption tooling often defaults to cloud TTS that sends your script elsewhere.
-TokenReel keeps everything on your machine and is built for technical explainers.
+## Why TokenReel is different
+
+Most free video generators assemble stock footage under a voiceover, and many lean on online
+voices or hosted AI services. That works for lifestyle clips. It falls apart for a technical
+explainer, where the point is the code, the pipeline or the equation on screen.
+
+| | TokenReel | Typical stock-footage generators |
+|---|---|---|
+| Shows your actual code, flow and math | Yes, drawn from your text | Rarely, footage is generic |
+| Where your script goes | Stays on your machine | Often sent to hosted LLM or TTS services |
+| Accounts and API keys | None | Often needed |
+| Watermark | None | Varies by tool |
+| Install | `pip install tokenreel`, zero-dependency core | Larger stacks and web UIs |
+| Untrusted scripts | ffmpeg hardened (confined paths, file-only protocol, timeouts) | Usually not a design goal |
+| AI backgrounds | Optional, local Wan2.1 you install yourself | Mostly cloud APIs |
+
+This is a comparison of design goals, not a claim that other tools are worse. If you want a
+big template library and a web UI, those projects are a good fit. TokenReel is for people who
+explain technical things and want the visuals to carry the explanation.
+
+## How it helps
+
+- **Developers and educators:** turn a README section, a blog post or a lesson into a 45 second
+  explainer without opening an editor.
+- **Teams with private material:** make internal or pre-release explainers with nothing leaving
+  the laptop.
+- **Creators who batch:** one script file in, one captioned vertical video out, scriptable from the
+  CLI or from an agent.
+- **Anyone tired of watermarks and subscriptions:** the output is yours, Apache-2.0 tool, no logo.
 
 ## Quick start
 
@@ -160,6 +190,20 @@ Word-level timing matters because aligners give no time to bare digits or symbol
 narration text is normalized to spoken words before alignment. When the recognizer hears a
 different number of words than the script, its words are used for the captions as-is.
 
+## Feedback and show your video
+
+TokenReel is early and I read every message.
+
+- Run `tokenreel feedback` for the links and a paste-ready environment line. Nothing is sent
+  automatically.
+- [Tell me what worked and what did not](https://github.com/sunilgentyala/tokenreel/issues/new?template=feedback.yml)
+  (two minutes, one required question).
+- [Show what you made or ask a question](https://github.com/sunilgentyala/tokenreel/discussions).
+- If it saved you time, a star helps other people find it.
+
+Usage numbers come only from public signals (stars, forks, issues, PyPI counts). There is no
+tracking in the tool. See [TELEMETRY.md](TELEMETRY.md).
+
 ## Security and privacy
 
 - Untrusted input is treated as hostile: paths are confined to a working directory, file
@@ -180,9 +224,10 @@ different number of words than the script, its words are used for the captions a
 
 ## Status and roadmap
 
-Early alpha. Done: scene planning, flow diagrams, offline narration, exact word
-timings, burned-in captions with per-word highlighting. Next: math typesetting, architecture
-diagrams, more voices and languages, a 16:9 layout.
+Early alpha. Done: scene planning, flow diagrams, offline narration, exact word timings,
+burned-in captions with per-word highlighting, background music with ducking, optional b-roll.
+Next: scene transitions, caption style presets and safe zones, math typesetting, architecture
+diagrams, more voices and languages, a 16:9 layout. Vote with a thumbs-up on issues you want first.
 
 ## License
 

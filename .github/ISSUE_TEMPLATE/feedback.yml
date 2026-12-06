@@ -1,0 +1,24 @@
+name: Feedback or feature idea
+description: Tell us what worked, what did not, or what you want next
+labels: [feedback]
+body:
+  - type: dropdown
+    id: who
+    attributes:
+      label: What do you make videos for?
+      options: [YouTube Shorts, Instagram Reels, TikTok, Teaching or course, Documentation or demos, Just trying it]
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked well?
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing or annoying?
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment (output of `tokenreel feedback`)
+      placeholder: tokenreel 0.3.0, Windows, Python 3.12

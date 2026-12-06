@@ -27,6 +27,7 @@ def main(argv=None) -> int:
     r.add_argument("--broll-max", type=int, default=3, help="max generated clips per render (default 3)")
     r.add_argument("--music", help="background music (.mp3 or .wav, your own or royalty free); ducks under narration")
     r.add_argument("--music-volume", type=float, default=0.18, help="music level 0-1 (default 0.18)")
+    sub.add_parser("feedback", help="print the feedback link and a paste-ready environment line (nothing is sent)")
     sub.add_parser("doctor", help="check what is installed and what each feature needs")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
@@ -59,6 +60,14 @@ def main(argv=None) -> int:
                           highlight=not a.plain_captions, broll=assigned,
                           music=a.music, music_volume=a.music_volume)
         print(mp4, srt, sep="\n")
+    elif a.cmd == "feedback":
+        import platform
+
+        print("Thanks for trying TokenReel. Tell us what worked and what did not:")
+        print("  https://github.com/sunilgentyala/tokenreel/issues/new?template=feedback.yml")
+        print("Show what you made: https://github.com/sunilgentyala/tokenreel/discussions")
+        print(f"Paste this environment line (nothing is sent automatically): tokenreel {__version__}, "
+              f"{platform.system()}, Python {platform.python_version()}")
     elif a.cmd == "doctor":
         from .doctor import report
 
