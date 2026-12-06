@@ -110,6 +110,32 @@ claude mcp add tokenreel-sandbox -- docker run -i --rm --network none \
 `render_video` are inside the container, so use `video_relative` and `captions_relative`
 (relative to the mounted output folder).
 
+## AI b-roll backgrounds (optional)
+
+Prose scenes can sit on a moving background. Code, math and flow cards stay opaque so they stay readable.
+
+```bash
+tokenreel doctor                                   # what is installed, what each feature needs
+tokenreel render script.md --broll-dir my_clips    # your own .mp4 clips, cycled over prose scenes
+```
+
+Or generate clips with a local [Wan2.1 T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B)
+install (Apache-2.0, no watermark). TokenReel never bundles or downloads the weights; it calls your install.
+
+| Backend | Needs | Setup |
+|---|---|---|
+| `wan-mlx` | Apple Silicon Mac | `TOKENREEL_WAN_DIR` = `mlx-examples/video/wan2.1`; uses 8-bit weights and TeaCache |
+| `wan-cuda` | NVIDIA GPU, about 8 GB VRAM | `TOKENREEL_WAN_DIR` = [Wan-Video/Wan2.1](https://github.com/Wan-Video/Wan2.1) checkout, `TOKENREEL_WAN_CKPT` = weights folder |
+
+```bash
+tokenreel render script.md --broll-gen wan-cuda --broll-max 2
+```
+
+Set `TOKENREEL_WAN_PYTHON` if the Wan environment is a separate venv. Generation is slow (minutes per
+2 s clip on a fast GPU, far longer on a Mac), so clips are cached by prompt and settings and capped by
+`--broll-max`. Clips are 480x832 portrait and are upscaled to 1080x1920. Prompts come from scene keywords
+only, never the script text.
+
 ## How it works
 
 ```

@@ -111,3 +111,49 @@ def test_ass_karaoke_timing_and_escaping():
 
     assert sum(int(n) for n in re.findall(r"[\\]kf(\d+)", line)) == 150
     assert "0:00:00.00,0:00:01.50" in line
+
+
+def test_broll_prompt_uses_keywords_not_script():
+    from tokenreel.broll import build_prompt
+    from tokenreel.segment import Scene
+
+    p = build_prompt(Scene("text", "SECRET sentence about nothing", ["cache", "latency"]))
+    assert "cache" in p and "SECRET" not in p and "no text" in p
+
+
+def test_broll_preset_needs_setup(tmp_path):
+    from tokenreel.broll import BrollError, BrollSettings, preset_argv
+
+    with pytest.raises(BrollError):
+        preset_argv("wan-mlx", "p", tmp_path / "o.mp4", BrollSettings(), env={})
+    (tmp_path / "txt2video.py").write_text("")
+    argv = preset_argv("wan-mlx", "p", tmp_path / "o.mp4", BrollSettings(), env={"TOKENREEL_WAN_DIR": str(tmp_path)})
+    assert argv[2] == "p" and "--teacache" in argv and "480x832" in argv
+
+
+def test_broll_only_prose_scenes_and_cap():
+    from tokenreel.broll import assign, eligible
+
+    scenes = plan("A plain sentence here. Then we compute x = y^2 today.\n```python\nprint(1)\n```\n")
+    assert all(scenes[i].kind == "text" for i in eligible(scenes))
+    clips = assign(scenes, clips=[__import__("pathlib").Path("a.mp4")])
+    assert set(clips) == set(eligible(scenes))
+
+
+def test_broll_generate_is_cached(tmp_path, monkeypatch):
+    from tokenreel import broll
+    from tokenreel.segment import Scene
+
+    calls = []
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        out = argv[argv.index("--output") + 1]
+        open(out, "wb").write(b"x")
+
+    monkeypatch.setattr(broll.subprocess, "run", fake_run)
+    monkeypatch.setattr(broll, "preset_argv", lambda b, p, out, s, env=None: ["g", "--output", str(out)])
+    sc = Scene("text", "t", ["a"])
+    one = broll.generate(sc, tmp_path, "wan-mlx")
+    two = broll.generate(sc, tmp_path, "wan-mlx")
+    assert one == two and len(calls) == 1

@@ -32,15 +32,15 @@ MAX_CHARS = 20_000
 MAX_SCENES = 40
 _NAME = re.compile(r"[A-Za-z0-9_-]{1,40}")
 
-mcp = _Server(
-    "tokenreel",
-    version=__version__,
-    instructions=(
+_INSTRUCTIONS = (
         "Turn text or Markdown into short animated, narrated, captioned videos (1080x1920). "
         "Fenced code blocks become code scenes, 'first, then, finally' sentences become flow "
         "diagrams, equations become math cards. Use plan_scenes to preview, render_video to produce an mp4."
-    ),
-)
+    )
+try:  # some mcp releases accept version=, others do not
+    mcp = _Server("tokenreel", version=__version__, instructions=_INSTRUCTIONS)
+except TypeError:
+    mcp = _Server("tokenreel", instructions=_INSTRUCTIONS)
 
 
 def _friendly(fn):

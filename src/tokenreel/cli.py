@@ -21,6 +21,11 @@ def main(argv=None) -> int:
     r.add_argument("--align", action="store_true", help="exact word times via faster-whisper (needs --audio)")
     r.add_argument("--burn", action="store_true", help="burn captions into the video, highlighting each word as it is spoken")
     r.add_argument("--plain-captions", action="store_true", help="with --burn, use static captions without word highlighting")
+    r.add_argument("--broll-dir", help="folder of your own .mp4 clips used as moving backgrounds for prose scenes")
+    r.add_argument("--broll-gen", choices=["wan-mlx", "wan-cuda"],
+                   help="generate backgrounds with your local Wan2.1 install (slow, cached; see README)")
+    r.add_argument("--broll-max", type=int, default=3, help="max generated clips per render (default 3)")
+    sub.add_parser("doctor", help="check what is installed and what each feature needs")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
         with open(a.file, encoding="utf-8") as f:
@@ -35,9 +40,26 @@ def main(argv=None) -> int:
     elif a.cmd == "render":
         from .render import render
 
+        from . import broll as b
+
         with open(a.file, encoding="utf-8") as f:
-            mp4, srt = render(plan(f.read()), a.out, audio=a.audio, align=a.align, burn=a.burn, highlight=not a.plain_captions)
-            print(mp4, srt, sep="\n")
+            scenes = plan(f.read())
+        try:
+            clips = b.from_dir(a.broll_dir) if a.broll_dir else None
+            if a.broll_dir and not clips:
+                print(f"no usable .mp4 clips in {a.broll_dir}", file=sys.stderr)
+                return 2
+            assigned = b.assign(scenes, clips, a.broll_gen, f"{a.out}/broll_cache", a.broll_max)
+        except b.BrollError as e:
+            print(f"broll: {e}", file=sys.stderr)
+            return 2
+        mp4, srt = render(scenes, a.out, audio=a.audio, align=a.align, burn=a.burn,
+                          highlight=not a.plain_captions, broll=assigned)
+        print(mp4, srt, sep="\n")
+    elif a.cmd == "doctor":
+        from .doctor import report
+
+        return report()
     return 0
 
 

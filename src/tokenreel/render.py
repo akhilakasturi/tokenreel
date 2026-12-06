@@ -64,11 +64,13 @@ def _code_line(d, xy, line, font, accent):
         x += d.textlength(tok, font=font)
 
 
-def draw_scene(scene: Scene, path: Path, index: int = 0, total: int = 1) -> None:
-    from PIL import ImageDraw
+def draw_scene(scene: Scene, path: Path, index: int = 0, total: int = 1, overlay: bool = False) -> None:
+    """Draw one scene card. overlay=True leaves the background transparent (dark card panel) so a
+    b-roll clip shows through."""
+    from PIL import Image, ImageDraw
 
     top, bottom, accent, label = THEME.get(scene.kind, THEME["text"])
-    img = _gradient(top, bottom)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 110)) if overlay else _gradient(top, bottom)
     d = ImageDraw.Draw(img, "RGBA")
 
     # badge
@@ -81,7 +83,8 @@ def draw_scene(scene: Scene, path: Path, index: int = 0, total: int = 1) -> None
     # card
     card = (60, 260, W - 60, H - 380)
     d.rounded_rectangle((card[0] + 8, card[1] + 14, card[2] + 8, card[3] + 14), 48, fill=(0, 0, 0, 90))
-    d.rounded_rectangle(card, 48, fill=(255, 255, 255, 22), outline=(*accent, 150), width=3)
+    d.rounded_rectangle(card, 48, fill=(8, 10, 22, 190) if overlay else (255, 255, 255, 22),
+                        outline=(*accent, 150), width=3)
     d.rounded_rectangle((card[0], card[1] + 40, card[0] + 14, card[3] - 40), 7, fill=(*accent, 255))
 
     if scene.kind == "code":
@@ -144,8 +147,26 @@ def scene_durations(scenes: list[Scene]) -> list[float]:
     return [max(1.5, estimate_timings(s.text)[-1].end) for s in scenes]
 
 
+def _segment(work: Path, i: int, dur: float, clip: str | None) -> str:
+    """Encode one scene to a fixed-format mp4 segment, with the card over a looped clip if given."""
+    seg = f"seg{i:03}.mp4"
+    enc = ["-r", "30", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", seg]
+    if clip:
+        cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file",
+               "-stream_loop", "-1", "-i", clip, "-protocol_whitelist", "file", "-loop", "1", "-i", f"scene{i:03}.png",
+               "-filter_complex",
+               f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1[b];"
+               "[b][1:v]overlay=format=auto[v]", "-map", "[v]", "-t", f"{dur:.3f}"] + enc
+    else:
+        cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file", "-loop", "1",
+               "-i", f"scene{i:03}.png", "-t", f"{dur:.3f}"] + enc
+    run(cmd, cwd=work)
+    return seg
+
+
 def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", audio: bool = False,
-           align: bool = False, burn: bool = False, highlight: bool = True):
+           align: bool = False, burn: bool = False, highlight: bool = True,
+           broll: dict[int, Path] | None = None):
     """Render scenes to mp4 and captions. With audio=True, narrate offline via Kokoro and
     time scenes and captions to the real clip lengths. align=True refines word times with a local
     recognizer (faster-whisper); burn=True renders captions into the video, with each word
@@ -178,11 +199,20 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
         durs.append(dur)
         t0 += dur
     lines = []
+    broll = broll or {}
+    if broll:
+        from .broll import stage
+
     for i, (sc, dur) in enumerate(zip(scenes, durs)):
         name = f"scene{i:03}.png"
-        draw_scene(sc, work / name, i, len(scenes))
-        lines += [f"file '{name}'", f"duration {dur:.3f}"]
-    lines.append(f"file 'scene{len(scenes) - 1:03}.png'")
+        draw_scene(sc, work / name, i, len(scenes), overlay=i in broll)
+        if broll:
+            clip = stage(broll[i], work, f"broll{i:03}.mp4").name if i in broll else None
+            lines.append(f"file '{_segment(work, i, dur, clip)}'")
+        else:
+            lines += [f"file '{name}'", f"duration {dur:.3f}"]
+    if not broll:
+        lines.append(f"file 'scene{len(scenes) - 1:03}.png'")
     (work / "list.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file",
            "-f", "concat", "-safe", "0", "-i", str(work / "list.txt")]
