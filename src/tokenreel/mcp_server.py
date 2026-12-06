@@ -57,6 +57,12 @@ def _friendly(fn):
     return wrapper
 
 
+def _no_images(scenes: list) -> list:
+    if any(sc.kind == "image" for sc in scenes):
+        raise ValueError("image lines are not supported over MCP (clients cannot supply files); use the CLI")
+    return scenes
+
+
 def _check(text: str) -> str:
     if not text.strip():
         raise ValueError("text is empty")
@@ -96,7 +102,7 @@ def _require_extras(narrate: bool, exact_timings: bool) -> None:
 def plan_scenes(text: str) -> list[dict]:
     """Split text or Markdown into scenes. Each scene has a kind (text, flow, math, code),
     its text, keywords and, for flow scenes, numbered steps. No files are written."""
-    scenes = plan(_check(text))[:MAX_SCENES]
+    scenes = _no_images(plan(_check(text)))[:MAX_SCENES]
     return [asdict(s) for s in scenes]
 
 
@@ -130,7 +136,7 @@ def render_video(
         raise ValueError("exact_timings requires narrate=true")
     if shutil.which("ffmpeg") is None:
         raise RuntimeError("ffmpeg was not found on PATH")
-    scenes = plan(_check(text))
+    scenes = _no_images(plan(_check(text)))
     if len(scenes) > MAX_SCENES:
         raise ValueError(f"too many scenes ({len(scenes)}, max {MAX_SCENES})")
     _require_extras(narrate, exact_timings)

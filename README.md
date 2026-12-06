@@ -27,6 +27,7 @@ captions them for Shorts and Reels (1080x1920).
 | "First ... Then ... Finally ..." | **Flow** diagram with numbered steps and arrows |
 | Equations and numbers (`x = n / m`, `O(1)`) | **Math** card, spoken as words ("n over m") |
 | Fenced code blocks | **Code** panel with line numbers and syntax colors |
+| `![caption](img.png)` on its own line | **Image** scene: slow zoom, blurred fill, narrated caption |
 
 Plus offline narration, word-by-word highlighted captions, optional background music that ducks
 under the voice, and an MCP server so an AI agent can make the video for you.
@@ -40,7 +41,7 @@ under the voice, and an MCP server so an AI agent can make the video for you.
 | **Text to AI video (b-roll)** | Optional, you install the model | `--broll-gen wan-mlx` or `wan-cuda` uses a local Wan2.1 text-to-video model for prose backgrounds |
 | **Your clips to video** | Works | `--broll-dir my_clips` puts your own `.mp4` clips behind prose scenes |
 | **Text + music to video** | Works | `--music beat.mp3`, ducks under the narration |
-| **Image to video** | Not yet | Planned: slow pan and zoom on your own images first, then Wan2.1 image-to-video through the same backend (the MLX example's `img2video.py` needs a 14B model, about 39 GB of RAM, so it will stay optional) |
+| **Image to video** | Works (pan and zoom) | Put `![caption](images/chart.png)` on its own line in your script. The image gets a slow zoom over a blurred fill, and the caption is narrated. AI image-to-video (Wan2.1 I2V) is planned as an optional backend; the MLX example's `img2video.py` needs a 14B model and about 39 GB of RAM, so it will stay optional |
 | **Audio to video** | Not yet | Planned: bring your own voiceover or podcast clip, transcribe it locally with faster-whisper, and get captions and scenes timed to your audio |
 | **Video to video** | Not planned | Out of scope |
 | **Auto-upload to YouTube or Instagram** | Not planned | You post the mp4 yourself |
@@ -155,6 +156,26 @@ claude mcp add tokenreel-sandbox -- docker run -i --rm --network none \
 `--network none` works: nothing needs the network at run time. Paths returned by
 `render_video` are inside the container, so use `video_relative` and `captions_relative`
 (relative to the mounted output folder).
+
+## Image to video
+
+```markdown
+Most lookups never reach the database.
+
+![Most lookups are served straight from the cache](images/cache-hit-rate.png)
+```
+
+```bash
+tokenreel render examples/image.md --burn
+```
+
+<div align="center">
+<img src="assets/demo_image.gif" alt="An image scene with a slow zoom and a caption" width="270">
+</div>
+
+Images must be `.png` or `.jpg` inside the script's folder (no absolute paths, no `..`). Each is
+re-encoded to a clean PNG before ffmpeg sees it, which drops metadata and rejects files that are not
+real images. The MCP server does not accept image lines, because agents cannot supply files.
 
 ## Background music
 

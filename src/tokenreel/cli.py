@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import sys
 
 from . import __version__
@@ -58,7 +59,8 @@ def main(argv=None) -> int:
             return 2
         mp4, srt = render(scenes, a.out, audio=a.audio, align=a.align, burn=a.burn,
                           highlight=not a.plain_captions, broll=assigned,
-                          music=a.music, music_volume=a.music_volume)
+                          music=a.music, music_volume=a.music_volume,
+                          base_dir=os.path.dirname(os.path.abspath(a.file)))
         print(mp4, srt, sep="\n")
     elif a.cmd == "feedback":
         import platform

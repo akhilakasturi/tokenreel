@@ -169,3 +169,45 @@ def test_music_rejects_bad_type_and_volume(tmp_path):
     (tmp_path / "a.wav").write_bytes(b"x")
     with pytest.raises(ValueError):
         render(sc, tmp_path, music=tmp_path / "a.wav", music_volume=2)
+
+
+def test_image_line_becomes_image_scene():
+    sc = plan("Intro here.\n\n![A chart of hits](images/chart.png)\n\nOutro here.")
+    kinds = [s.kind for s in sc]
+    assert kinds == ["text", "image", "text"]
+    assert sc[1].src == "images/chart.png" and sc[1].text == "A chart of hits"
+
+
+def test_image_inside_code_fence_is_not_an_image():
+    assert [s.kind for s in plan("```md\n![x](a.png)\n```\n")] == ["code"]
+
+
+def test_prepare_image_confined_and_typed(tmp_path):
+    from tokenreel.render import prepare_image
+
+    work = tmp_path / "w"
+    work.mkdir()
+    with pytest.raises(UnsafePath):
+        prepare_image("../../secret.png", tmp_path, work, 0)
+    (tmp_path / "x.gif").write_bytes(b"GIF89a")
+    with pytest.raises(UnsafePath):
+        prepare_image("x.gif", tmp_path, work, 0)
+    (tmp_path / "fake.png").write_bytes(b"not an image")
+    with pytest.raises(Exception):
+        prepare_image("fake.png", tmp_path, work, 0)
+
+
+def test_image_scene_needs_base_dir(tmp_path):
+    from tokenreel.render import render
+    from tokenreel.segment import Scene
+
+    with pytest.raises(ValueError):
+        render([Scene("image", "cap", [], src="a.png")], tmp_path)
+
+
+def test_mcp_rejects_image_lines():
+    pytest.importorskip("mcp")
+    from tokenreel import mcp_server
+
+    with pytest.raises(ValueError):
+        mcp_server._no_images(plan("![a](b.png)"))

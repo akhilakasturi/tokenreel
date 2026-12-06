@@ -16,6 +16,7 @@ _STOP = frozenset(
     ["the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "has", "have", "had", "not", "but", "you", "your", "can", "will", "into", "over", "then", "than", "its", "it's", "their", "there", "which", "when", "what", "how", "why"]
 )
 _MATH = re.compile(r"[=^∑∫√]|\\frac|\b\d+\s*[*/+\-]\s*\d+")
+_IMAGE = re.compile(r"^[ \t]*!\[([^\]\n]*)\]\(([^)\s]+)\)[ \t]*$", re.MULTILINE)
 _FLOW = re.compile(r"\b(then|next|after that|finally|first|second|step \d+)\b", re.IGNORECASE)
 
 
@@ -26,6 +27,7 @@ class Scene:
     keywords: list[str] = field(default_factory=list)
     lang: str = ""
     steps: list[str] = field(default_factory=list)
+    src: str = ""  # image scenes: relative file name from a Markdown image line
 
 
 def keywords(text: str, k: int = 4) -> list[str]:
@@ -58,6 +60,18 @@ def _make(kind: str, text: str) -> Scene:
 
 
 def _prose(chunk: str, max_chars: int) -> list[Scene]:
+    """Split out Markdown image lines (image scenes), then group the prose between them."""
+    out: list[Scene] = []
+    pos = 0
+    for m in _IMAGE.finditer(chunk):
+        out += _prose_text(chunk[pos : m.start()], max_chars)
+        alt = m.group(1).strip() or re.sub(r"[-_]+", " ", m.group(2).rsplit("/", 1)[-1].rsplit(".", 1)[0])
+        out.append(Scene("image", alt, keywords(alt), src=m.group(2)))
+        pos = m.end()
+    return out + _prose_text(chunk[pos:], max_chars)
+
+
+def _prose_text(chunk: str, max_chars: int) -> list[Scene]:
     """Group consecutive sentences of the same kind, capped at max_chars."""
     out: list[Scene] = []
     buf, kind = "", ""

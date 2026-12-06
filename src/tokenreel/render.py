@@ -20,6 +20,7 @@ THEME = {
     "code": ((8, 14, 24), (16, 40, 44), (52, 211, 153), "CODE"),
     "math": ((28, 14, 44), (74, 32, 64), (251, 191, 36), "MATH"),
     "flow": ((8, 22, 44), (14, 58, 92), (56, 189, 248), "FLOW"),
+    "image": ((8, 8, 16), (24, 12, 40), (244, 114, 182), "IMAGE"),
 }
 _SANS = ["segoeuib.ttf", "DejaVuSans-Bold.ttf", "arialbd.ttf"]
 _BODY = ["segoeui.ttf", "DejaVuSans.ttf", "arial.ttf"]
@@ -71,7 +72,9 @@ def draw_scene(scene: Scene, path: Path, index: int = 0, total: int = 1, overlay
     from PIL import Image, ImageDraw
 
     top, bottom, accent, label = THEME.get(scene.kind, THEME["text"])
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 60)) if overlay else _gradient(top, bottom)
+    if scene.kind == "image":
+        overlay = True
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0 if scene.kind == "image" else 60)) if overlay else _gradient(top, bottom)
     d = ImageDraw.Draw(img, "RGBA")
 
     # badge
@@ -80,6 +83,18 @@ def draw_scene(scene: Scene, path: Path, index: int = 0, total: int = 1, overlay
     d.rounded_rectangle((70, 110, 70 + bw, 190), 40, fill=(*accent, 255))
     d.text((106, 124), label, fill=(12, 12, 24), font=f_badge)
     d.text((W - 70, 124), f"{index + 1}/{total}", fill=(255, 255, 255, 150), font=f_badge, anchor="ra")
+
+    if scene.kind == "image":
+        f = _font(_BODY, 56)
+        body = "\n".join(textwrap.wrap(scene.text, 26)[:3])
+        box = d.multiline_textbbox((0, 0), body, font=f, spacing=22)
+        top_y = H - 600 - (box[3] - box[1]) - 60
+        d.rounded_rectangle((60, top_y, W - 60, H - 580), 40, fill=(8, 10, 22, 190), outline=(*accent, 150), width=3)
+        d.multiline_text((100, top_y + 30), body, fill=(246, 247, 252), font=f, spacing=22)
+        d.rounded_rectangle((70, H - 130, W - 70, H - 112), 9, fill=(255, 255, 255, 40))
+        d.rounded_rectangle((70, H - 130, 70 + int((W - 140) * (index + 1) / total), H - 112), 9, fill=(*accent, 255))
+        img.save(path)
+        return
 
     # card
     card = (60, 260, W - 60, H - 380)
@@ -148,6 +163,51 @@ def scene_durations(scenes: list[Scene]) -> list[float]:
     return [max(1.5, estimate_timings(s.text)[-1].end) for s in scenes]
 
 
+MAX_IMAGE_BYTES = 25 * 1024 * 1024
+_IMG_SUFFIX = {".png", ".jpg", ".jpeg"}
+
+
+def prepare_image(src: str, base_dir: str | Path, work: Path, i: int) -> tuple[str, int, int]:
+    """Validate a script-relative image, re-encode it to a clean RGB png inside the work folder and
+    return (name, fit_w, fit_h). Re-encoding drops metadata and rejects files that are not images."""
+    from PIL import Image
+
+    from .safe_ffmpeg import UnsafePath, confine
+
+    p = confine(src, base_dir)
+    if p.suffix.lower() not in _IMG_SUFFIX:
+        raise UnsafePath(f"image type not allowed: {p.suffix}")
+    if not p.is_file() or p.stat().st_size > MAX_IMAGE_BYTES:
+        raise ValueError(f"image missing or larger than 25 MB: {src}")
+    with Image.open(p) as im:
+        im = im.convert("RGB")
+        im.thumbnail((3000, 3000))
+        name = f"img{i:03}.png"
+        im.save(work / name)
+        ratio = min(W / im.width, H / im.height)
+        fw, fh = max(2, int(im.width * ratio) // 2 * 2), max(2, int(im.height * ratio) // 2 * 2)
+    return name, fw, fh
+
+
+def _kenburns(work: Path, i: int, dur: float, img: tuple[str, int, int]) -> str:
+    """Image scene: blurred cover background, the image fitted on top with a slow zoom (in on even
+    scenes, out on odd), then the caption card."""
+    name, fw, fh = img
+    n = max(1, int(dur * 30))
+    z = f"1+0.15*on/{n}" if i % 2 == 0 else f"1.15-0.15*on/{n}"
+    fc = (f"[0:v]split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+          "boxblur=40:5,eq=brightness=-0.12[bg];"
+          f"[b]scale={fw * 2}:{fh * 2},zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+          f"d={n}:s={fw}x{fh}:fps=30[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2[c];[c][1:v]overlay=format=auto[v]")
+    seg = f"seg{i:03}.mp4"
+    cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", name,
+           "-protocol_whitelist", "file", "-loop", "1", "-i", f"scene{i:03}.png", "-filter_complex", fc,
+           "-map", "[v]", "-t", f"{dur:.3f}", "-r", "30", "-an", "-c:v", "libx264", "-preset", "veryfast",
+           "-crf", "20", "-pix_fmt", "yuv420p", seg]
+    run(cmd, cwd=work)
+    return seg
+
+
 def _segment(work: Path, i: int, dur: float, clip: str | None) -> str:
     """Encode one scene to a fixed-format mp4 segment, with the card over a looped clip if given."""
     seg = f"seg{i:03}.mp4"
@@ -167,7 +227,8 @@ def _segment(work: Path, i: int, dur: float, clip: str | None) -> str:
 
 def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", audio: bool = False,
            align: bool = False, burn: bool = False, highlight: bool = True,
-           broll: dict[int, Path] | None = None, music: str | Path | None = None, music_volume: float = 0.18):
+           broll: dict[int, Path] | None = None, music: str | Path | None = None, music_volume: float = 0.18,
+           base_dir: str | Path | None = None):
     """Render scenes to mp4 and captions. With audio=True, narrate offline via Kokoro and
     time scenes and captions to the real clip lengths. align=True refines word times with a local
     recognizer (faster-whisper); burn=True renders captions into the video, with each word
@@ -186,7 +247,7 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
             wav = work / f"scene{i:03}.wav"
             clip = tts.synth(spoken, wav)
             wavs.append(wav.name)
-            dur = max(1.5, clip + 0.35)
+            dur = max(3.5 if sc.kind == "image" else 1.5, clip + 0.35)
             ws = None
             if align:
                 from . import align as aligner
@@ -195,24 +256,29 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
             words += ws or tts.calibrated_words(spoken, clip, offset=t0)
         else:
             ws = estimate_timings(spoken, offset=t0)
-            dur = max(1.5, ws[-1].end - t0)
+            dur = max(3.5 if sc.kind == "image" else 1.5, ws[-1].end - t0)
             words += ws
         durs.append(dur)
         t0 += dur
     lines = []
     broll = broll or {}
+    use_seg = bool(broll) or any(sc.kind == "image" for sc in scenes)
     if broll:
         from .broll import stage
 
     for i, (sc, dur) in enumerate(zip(scenes, durs)):
         name = f"scene{i:03}.png"
         draw_scene(sc, work / name, i, len(scenes), overlay=i in broll)
-        if broll:
+        if sc.kind == "image":
+            if base_dir is None:
+                raise ValueError("image scenes need the script's folder (base_dir)")
+            lines.append(f"file '{_kenburns(work, i, dur, prepare_image(sc.src, base_dir, work, i))}'")
+        elif use_seg:
             clip = stage(broll[i], work, f"broll{i:03}.mp4").name if i in broll else None
             lines.append(f"file '{_segment(work, i, dur, clip)}'")
         else:
             lines += [f"file '{name}'", f"duration {dur:.3f}"]
-    if not broll:
+    if not use_seg:
         lines.append(f"file 'scene{len(scenes) - 1:03}.png'")
     (work / "list.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file",
