@@ -157,3 +157,15 @@ def test_broll_generate_is_cached(tmp_path, monkeypatch):
     one = broll.generate(sc, tmp_path, "wan-mlx")
     two = broll.generate(sc, tmp_path, "wan-mlx")
     assert one == two and len(calls) == 1
+
+
+def test_music_rejects_bad_type_and_volume(tmp_path):
+    from tokenreel.render import render
+    from tokenreel.segment import Scene
+
+    sc = [Scene("text", "Hello there.", ["hello"])]
+    with pytest.raises(ValueError):
+        render(sc, tmp_path, music="a.ogg")
+    (tmp_path / "a.wav").write_bytes(b"x")
+    with pytest.raises(ValueError):
+        render(sc, tmp_path, music=tmp_path / "a.wav", music_volume=2)

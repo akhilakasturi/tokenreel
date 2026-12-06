@@ -25,6 +25,8 @@ def main(argv=None) -> int:
     r.add_argument("--broll-gen", choices=["wan-mlx", "wan-cuda"],
                    help="generate backgrounds with your local Wan2.1 install (slow, cached; see README)")
     r.add_argument("--broll-max", type=int, default=3, help="max generated clips per render (default 3)")
+    r.add_argument("--music", help="background music (.mp3 or .wav, your own or royalty free); ducks under narration")
+    r.add_argument("--music-volume", type=float, default=0.18, help="music level 0-1 (default 0.18)")
     sub.add_parser("doctor", help="check what is installed and what each feature needs")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
@@ -54,7 +56,8 @@ def main(argv=None) -> int:
             print(f"broll: {e}", file=sys.stderr)
             return 2
         mp4, srt = render(scenes, a.out, audio=a.audio, align=a.align, burn=a.burn,
-                          highlight=not a.plain_captions, broll=assigned)
+                          highlight=not a.plain_captions, broll=assigned,
+                          music=a.music, music_volume=a.music_volume)
         print(mp4, srt, sep="\n")
     elif a.cmd == "doctor":
         from .doctor import report

@@ -110,6 +110,15 @@ claude mcp add tokenreel-sandbox -- docker run -i --rm --network none \
 `render_video` are inside the container, so use `video_relative` and `captions_relative`
 (relative to the mounted output folder).
 
+## Background music
+
+```bash
+tokenreel render script.md --audio --music beat.mp3 --music-volume 0.18
+```
+
+Your own `.mp3` or `.wav` (use royalty-free tracks). It loops to the video length and ducks under the
+narration with sidechain compression. Without `--audio` it plays at the set level.
+
 ## AI b-roll backgrounds (optional)
 
 Prose scenes can sit on a moving background. Code, math and flow cards stay opaque so they stay readable.

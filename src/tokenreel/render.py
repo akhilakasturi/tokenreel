@@ -5,6 +5,7 @@ and ffmpeg call stay inside a confined working directory.
 """
 from __future__ import annotations
 
+import shutil
 import textwrap
 from pathlib import Path
 
@@ -166,7 +167,7 @@ def _segment(work: Path, i: int, dur: float, clip: str | None) -> str:
 
 def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", audio: bool = False,
            align: bool = False, burn: bool = False, highlight: bool = True,
-           broll: dict[int, Path] | None = None):
+           broll: dict[int, Path] | None = None, music: str | Path | None = None, music_volume: float = 0.18):
     """Render scenes to mp4 and captions. With audio=True, narrate offline via Kokoro and
     time scenes and captions to the real clip lengths. align=True refines word times with a local
     recognizer (faster-whisper); burn=True renders captions into the video, with each word
@@ -235,6 +236,29 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
     elif burn:
         style = "FontName=Segoe UI,Bold=1,Fontsize=9,Outline=1,Shadow=0,MarginV=60,Alignment=2"
         vf = f"fps=30,subtitles=captions.srt:original_size=1080x1920:force_style='{style}',format=yuv420p"
-    cmd += ["-vf", vf, "-r", "30", out_name]
+    if music:
+        src = Path(music)
+        if src.suffix.lower() not in (".mp3", ".wav"):
+            raise ValueError("music must be an .mp3 or .wav file")
+        if not 0 < music_volume <= 1:
+            raise ValueError("music_volume must be between 0 and 1")
+        shutil.copyfile(src, work / f"music{src.suffix.lower()}")
+        m_idx = 2 if audio else 1
+        cmd += ["-protocol_whitelist", "file", "-stream_loop", "-1", "-i", f"music{src.suffix.lower()}"]
+        if audio:
+            # music sits under the voice and ducks while it speaks (sidechain compression)
+            af = (f"[1:a]asplit[v1][v2];[{m_idx}:a]volume={music_volume}[m];"
+                  "[m][v2]sidechaincompress=threshold=0.04:ratio=10:attack=20:release=500[duck];"
+                  "[v1][duck]amix=inputs=2:duration=first:normalize=0[a]")
+        else:
+            af = f"[{m_idx}:a]volume={music_volume}[a]"
+        cmd += ["-filter_complex", f"[0:v]{vf}[v];{af}", "-map", "[v]", "-map", "[a]"]
+        if not audio:
+            cmd += ["-c:a", "aac"]
+        if "-shortest" not in cmd:
+            cmd += ["-shortest"]
+        cmd += ["-r", "30", out_name]
+    else:
+        cmd += ["-vf", vf, "-r", "30", out_name]
     run(cmd, cwd=work)
     return work / out_name, srt
