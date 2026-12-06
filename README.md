@@ -31,6 +31,22 @@ captions them for Shorts and Reels (1080x1920).
 Plus offline narration, word-by-word highlighted captions, optional background music that ducks
 under the voice, and an MCP server so an AI agent can make the video for you.
 
+## Modes: what works today and what does not
+
+| Mode | Status | How |
+|---|---|---|
+| **Text to video** | Works | `tokenreel render script.md`: scenes drawn from your text, offline narration, captions |
+| **Code, flow and math to video** | Works | Fenced code, "first, then, finally" steps and equations get their own animated cards |
+| **Text to AI video (b-roll)** | Optional, you install the model | `--broll-gen wan-mlx` or `wan-cuda` uses a local Wan2.1 text-to-video model for prose backgrounds |
+| **Your clips to video** | Works | `--broll-dir my_clips` puts your own `.mp4` clips behind prose scenes |
+| **Text + music to video** | Works | `--music beat.mp3`, ducks under the narration |
+| **Image to video** | Not yet | Planned: slow pan and zoom on your own images first, then Wan2.1 image-to-video through the same backend (the MLX example's `img2video.py` needs a 14B model, about 39 GB of RAM, so it will stay optional) |
+| **Audio to video** | Not yet | Planned: bring your own voiceover or podcast clip, transcribe it locally with faster-whisper, and get captions and scenes timed to your audio |
+| **Video to video** | Not planned | Out of scope |
+| **Auto-upload to YouTube or Instagram** | Not planned | You post the mp4 yourself |
+
+Want one of the "not yet" rows sooner? [Say so in an issue](https://github.com/sunilgentyala/tokenreel/issues/new?template=feedback.yml).
+
 ## Why TokenReel is different
 
 Most free video generators assemble stock footage under a voiceover, and many lean on online
