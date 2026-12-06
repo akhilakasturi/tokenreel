@@ -28,6 +28,14 @@ def main(argv=None) -> int:
     r.add_argument("--broll-max", type=int, default=3, help="max generated clips per render (default 3)")
     r.add_argument("--music", help="background music (.mp3 or .wav, your own or royalty free); ducks under narration")
     r.add_argument("--music-volume", type=float, default=0.18, help="music level 0-1 (default 0.18)")
+    v = sub.add_parser("audio", help="audio to video: transcribe your own .mp3/.wav locally and render captioned scenes")
+    v.add_argument("file", help="voiceover or podcast clip (.mp3 or .wav, up to 10 minutes)")
+    v.add_argument("--out", default="build")
+    v.add_argument("--language", default="en", help="spoken language code, or 'auto' (needs a multilingual model, TOKENREEL_WHISPER_MODEL=small)")
+    v.add_argument("--no-burn", action="store_true", help="do not draw captions into the video")
+    v.add_argument("--plain-captions", action="store_true")
+    v.add_argument("--music", help="background music (.mp3 or .wav) that ducks under your voice")
+    v.add_argument("--music-volume", type=float, default=0.12)
     sub.add_parser("feedback", help="print the feedback link and a paste-ready environment line (nothing is sent)")
     sub.add_parser("doctor", help="check what is installed and what each feature needs")
     a = ap.parse_args(argv)
@@ -61,6 +69,16 @@ def main(argv=None) -> int:
                           highlight=not a.plain_captions, broll=assigned,
                           music=a.music, music_volume=a.music_volume,
                           base_dir=os.path.dirname(os.path.abspath(a.file)))
+        print(mp4, srt, sep="\n")
+    elif a.cmd == "audio":
+        from .audio2video import make
+
+        try:
+            mp4, srt = make(a.file, a.out, None if a.language == "auto" else a.language, burn=not a.no_burn,
+                            highlight=not a.plain_captions, music=a.music, music_volume=a.music_volume)
+        except (ValueError, ImportError) as e:
+            print(f"audio: {e}", file=sys.stderr)
+            return 2
         print(mp4, srt, sep="\n")
     elif a.cmd == "feedback":
         import platform

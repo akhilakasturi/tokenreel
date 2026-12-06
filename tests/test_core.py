@@ -211,3 +211,33 @@ def test_mcp_rejects_image_lines():
 
     with pytest.raises(ValueError):
         mcp_server._no_images(plan("![a](b.png)"))
+
+
+def test_audio_scenes_follow_the_speech():
+    from tokenreel.audio2video import scenes_from_words
+    from tokenreel.timing import Word
+
+    text = "A cache is fast. First check it. Then ask the database. Lookup is O(1)."
+    ws = [Word(w, i * 0.4, i * 0.4 + 0.3) for i, w in enumerate(text.split())]
+    scenes, durs = scenes_from_words(ws, 6.0)
+    assert [s.kind for s in scenes] == ["text", "flow", "text"]
+    assert abs(sum(durs) - 6.0) < 0.01 and all(d >= 0.5 for d in durs)
+
+
+def test_audio_long_unpunctuated_speech_is_split():
+    from tokenreel.audio2video import MAX_WORDS_PER_SCENE, scenes_from_words
+    from tokenreel.timing import Word
+
+    ws = [Word("word", i * 0.3, i * 0.3 + 0.2) for i in range(100)]
+    scenes, durs = scenes_from_words(ws, 31.0)
+    assert len(scenes) > 1 and all(len(s.text.split()) <= MAX_WORDS_PER_SCENE for s in scenes)
+    assert len(scenes) == len(durs)
+
+
+def test_audio_rejects_bad_type_and_missing(tmp_path):
+    from tokenreel.audio2video import stage_audio
+
+    with pytest.raises(ValueError):
+        stage_audio(tmp_path / "a.ogg", tmp_path)
+    with pytest.raises(ValueError):
+        stage_audio(tmp_path / "missing.wav", tmp_path)

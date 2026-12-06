@@ -42,7 +42,7 @@ under the voice, and an MCP server so an AI agent can make the video for you.
 | **Your clips to video** | Works | `--broll-dir my_clips` puts your own `.mp4` clips behind prose scenes |
 | **Text + music to video** | Works | `--music beat.mp3`, ducks under the narration |
 | **Image to video** | Works (pan and zoom) | Put `![caption](images/chart.png)` on its own line in your script. The image gets a slow zoom over a blurred fill, and the caption is narrated. AI image-to-video (Wan2.1 I2V) is planned as an optional backend; the MLX example's `img2video.py` needs a 14B model and about 39 GB of RAM, so it will stay optional |
-| **Audio to video** | Not yet | Planned: bring your own voiceover or podcast clip, transcribe it locally with faster-whisper, and get captions and scenes timed to your audio |
+| **Audio to video** | Works | `tokenreel audio voice.mp3`: transcribes your own recording locally with faster-whisper, plans scenes from what you said, and times captions to the real words. Your audio stays the soundtrack |
 | **Video to video** | Not planned | Out of scope |
 | **Auto-upload to YouTube or Instagram** | Not planned | You post the mp4 yourself |
 
@@ -176,6 +176,29 @@ tokenreel render examples/image.md --burn
 Images must be `.png` or `.jpg` inside the script's folder (no absolute paths, no `..`). Each is
 re-encoded to a clean PNG before ffmpeg sees it, which drops metadata and rejects files that are not
 real images. The MCP server does not accept image lines, because agents cannot supply files.
+
+## Audio to video
+
+Already recorded a voiceover or a podcast clip? Skip the script.
+
+```bash
+pip install "tokenreel[render,align]"
+tokenreel audio voice.mp3 --burn
+```
+
+<div align="center">
+<img src="assets/demo_audio.gif" alt="Video built from a spoken recording, with a flow diagram made from 'first, then, finally'" width="270">
+</div>
+
+- Transcription runs locally with faster-whisper. The model (about 75 MB for the default `tiny.en`)
+  downloads once from the Hugging Face hub, then is cached.
+- Scenes follow your speech: "first, then, finally" becomes a flow diagram, equations become math
+  cards, long unpunctuated stretches are split into short scenes.
+- Your original audio is the soundtrack. Add `--music beat.mp3` to put music under it.
+- Accuracy: the tiny English model is fast but misses names and casing. For better results use
+  `TOKENREEL_WHISPER_MODEL=small`. For other languages use `--language fr` (or `auto`) with a
+  multilingual model such as `small`.
+- Limits: `.mp3` or `.wav`, up to 200 MB and 10 minutes. The MCP server does not take audio files.
 
 ## Background music
 

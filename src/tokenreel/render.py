@@ -228,17 +228,21 @@ def _segment(work: Path, i: int, dur: float, clip: str | None) -> str:
 def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", audio: bool = False,
            align: bool = False, burn: bool = False, highlight: bool = True,
            broll: dict[int, Path] | None = None, music: str | Path | None = None, music_volume: float = 0.18,
-           base_dir: str | Path | None = None):
+           base_dir: str | Path | None = None, timed: tuple[list[float], list, str] | None = None):
     """Render scenes to mp4 and captions. With audio=True, narrate offline via Kokoro and
     time scenes and captions to the real clip lengths. align=True refines word times with a local
     recognizer (faster-whisper); burn=True renders captions into the video, with each word
-    highlighted as it is spoken unless highlight=False. Returns (mp4, srt)."""
+    highlighted as it is spoken unless highlight=False. timed=(scene_durations, words, audio_name)
+    uses your own recorded audio (already inside workdir) instead of narrating. Returns (mp4, srt)."""
     from .timing import spoken_form, to_ass, to_srt
 
     work = Path(workdir).resolve()
     work.mkdir(parents=True, exist_ok=True)
     words, durs, wavs, t0 = [], [], [], 0.0
-    for i, sc in enumerate(scenes):
+    if timed:
+        durs, words, voice = timed
+        audio = True
+    for i, sc in enumerate(scenes if not timed else []):
         # code scenes are shown on screen, not read aloud verbatim
         spoken = spoken_form("Here is some " + (sc.lang or "code") + "." if sc.kind == "code" else sc.text)
         if audio:
@@ -283,7 +287,9 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
     (work / "list.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file",
            "-f", "concat", "-safe", "0", "-i", str(work / "list.txt")]
-    if audio:
+    if timed:
+        cmd += ["-protocol_whitelist", "file", "-i", voice, "-c:a", "aac", "-shortest"]
+    elif audio:
         alines = []
         for wav, dur in zip(wavs, durs):
             alines += [f"file '{wav}'", f"duration {dur:.3f}"]

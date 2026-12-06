@@ -27,7 +27,7 @@ def _whisper():
     return _model
 
 
-def align(wav: Path, script_words: list[str], offset: float = 0.0) -> list[Word]:
+def _read16k(wav: Path):
     import numpy as np
     import soundfile as sf
 
@@ -39,6 +39,21 @@ def align(wav: Path, script_words: list[str], offset: float = 0.0) -> list[Word]
     if rate != 16000:
         n = int(len(audio) * 16000 / rate)
         audio = np.interp(np.linspace(0, len(audio) - 1, n), np.arange(len(audio)), audio).astype("float32")
+    return audio
+
+
+def transcribe(wav: Path, language: str | None = "en") -> tuple[list[Word], float]:
+    """Transcribe a wav with word times. Returns (words, audio_seconds). language=None auto-detects
+    (needs a multilingual model, for example TOKENREEL_WHISPER_MODEL=small)."""
+    audio = _read16k(wav)
+    segments, _ = _whisper().transcribe(audio, word_timestamps=True, language=language, beam_size=1)
+    words = [Word(w.word.strip(), round(w.start, 3), round(w.end, 3))
+             for seg in segments for w in (seg.words or []) if w.word.strip()]
+    return words, len(audio) / 16000
+
+
+def align(wav: Path, script_words: list[str], offset: float = 0.0) -> list[Word]:
+    audio = _read16k(wav)
     segments, _ = _whisper().transcribe(audio, word_timestamps=True, language="en", beam_size=1)
     heard = [w for seg in segments for w in (seg.words or [])]
     if not heard:
