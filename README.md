@@ -158,6 +158,11 @@ tokenreel doctor                                   # what is installed, what eac
 tokenreel render script.md --broll-dir my_clips    # your own .mp4 clips, cycled over prose scenes
 ```
 
+<div align="center">
+<img src="assets/demo_broll.gif" alt="An explainer card over a moving background clip" width="270"><br>
+<sub>Compositing demo: the first scene sits on a moving background. The background here is a procedural gradient made with ffmpeg, not AI output.</sub>
+</div>
+
 Or generate clips with a local [Wan2.1 T2V-1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B)
 install (Apache-2.0, no watermark). TokenReel never bundles or downloads the weights; it calls your install.
 

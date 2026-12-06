@@ -71,7 +71,7 @@ def draw_scene(scene: Scene, path: Path, index: int = 0, total: int = 1, overlay
     from PIL import Image, ImageDraw
 
     top, bottom, accent, label = THEME.get(scene.kind, THEME["text"])
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 110)) if overlay else _gradient(top, bottom)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 60)) if overlay else _gradient(top, bottom)
     d = ImageDraw.Draw(img, "RGBA")
 
     # badge
@@ -84,7 +84,7 @@ def draw_scene(scene: Scene, path: Path, index: int = 0, total: int = 1, overlay
     # card
     card = (60, 260, W - 60, H - 380)
     d.rounded_rectangle((card[0] + 8, card[1] + 14, card[2] + 8, card[3] + 14), 48, fill=(0, 0, 0, 90))
-    d.rounded_rectangle(card, 48, fill=(8, 10, 22, 190) if overlay else (255, 255, 255, 22),
+    d.rounded_rectangle(card, 48, fill=(8, 10, 22, 120) if overlay else (255, 255, 255, 22),
                         outline=(*accent, 150), width=3)
     d.rounded_rectangle((card[0], card[1] + 40, card[0] + 14, card[3] - 40), 7, fill=(*accent, 255))
 
