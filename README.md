@@ -306,6 +306,12 @@ burned-in captions with per-word highlighting, background music with ducking, op
 Next: scene transitions, caption style presets and safe zones, math typesetting, architecture
 diagrams, more voices and languages, a 16:9 layout. Vote with a thumbs-up on issues you want first.
 
+## Contributors
+
+Thanks to everyone who has contributed code.
+
+- [Suresh Kumar Darisi](https://github.com/darisisuresh): standalone `tokenreel transcribe` and input validation (#8), experimental generative, paper, reveal and studio tools (#9)
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
