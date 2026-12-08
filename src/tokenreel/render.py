@@ -216,8 +216,8 @@ def _segment(work: Path, i: int, dur: float, clip: str | None) -> str:
         cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file",
                "-stream_loop", "-1", "-i", clip, "-protocol_whitelist", "file", "-loop", "1", "-i", f"scene{i:03}.png",
                "-filter_complex",
-               f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1[b];"
-               "[b][1:v]overlay=format=auto[v]", "-map", "[v]", "-t", f"{dur:.3f}"] + enc
+               (f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1[b];"
+                "[b][1:v]overlay=format=auto[v]"), "-map", "[v]", "-t", f"{dur:.3f}"] + enc
     else:
         cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file", "-loop", "1",
                "-i", f"scene{i:03}.png", "-t", f"{dur:.3f}"] + enc
