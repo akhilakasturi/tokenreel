@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TokenReel: turn text, code and math into captioned Shorts and Reels</title>
+<meta name="description" content="Write the script, get a vertical video that animates your code, flows and math. Runs on your machine. No watermark, no cloud TTS, no API keys.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b0f1a">
+<meta property="og:title" content="TokenReel">
+<meta property="og:description" content="Text, code, flows and math to captioned vertical video. Offline, no watermark, no API keys.">
+<meta property="og:image" content="apple-touch-icon.png">
+<style>
+:root{--bg:#0b0f1a;--panel:#121829;--line:#222c47;--text:#e8ecf7;--mute:#9aa6c4;--a:#7c3aed;--b:#06b6d4}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--b);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:5;background:rgba(11,15,26,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+nav .brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--text)}
+nav .brand img{width:28px;height:28px}
+nav .sp{flex:1}nav a.l{color:var(--mute);font-size:14px}nav a.l:hover{color:var(--text);text-decoration:none}
+.btn{display:inline-block;padding:10px 18px;border-radius:10px;font-weight:600;border:1px solid var(--line);color:var(--text)}
+.btn.p{background:linear-gradient(135deg,var(--a),var(--b));border:0;color:#fff}
+.btn:hover{text-decoration:none;filter:brightness(1.1)}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;padding:70px 0 50px}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.1;margin:0 0 18px;letter-spacing:-.02em}
+h1 span{background:linear-gradient(135deg,#a78bfa,var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mute);font-size:18px;margin:0 0 26px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.install{margin-top:22px;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:14px ui-monospace,Consolas,monospace;width:fit-content;max-width:100%}
+.install button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px}
+.phone{justify-self:center;width:260px;border-radius:30px;border:6px solid #1c2540;overflow:hidden;box-shadow:0 20px 60px rgba(124,58,237,.3);background:#000}
+.phone video{display:block;width:100%}
+section{padding:54px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--mute);font-size:15px}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;margin-bottom:10px;background:#1b2440;color:#a5b4fc}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+textarea{width:100%;min-height:290px;background:#0a0e19;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:14px;font:13.5px/1.55 ui-monospace,Consolas,monospace;resize:vertical}
+#out{display:flex;flex-direction:column;gap:10px}
+.scene{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--a);border-radius:10px;padding:10px 14px;animation:in .3s ease both}
+.scene b{font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.scene.flow{border-left-color:#22c55e}.scene.math{border-left-color:#f59e0b}.scene.code{border-left-color:var(--b)}
+.scene p{margin:4px 0 0;color:var(--mute);font-size:14px;white-space:pre-wrap;word-break:break-word}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+pre{background:#0a0e19;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font:13.5px/1.6 ui-monospace,Consolas,monospace;margin:0 0 14px}
+.gifs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.gifs figure{margin:0;text-align:center}.gifs img{width:100%;max-width:200px;border-radius:14px;border:1px solid var(--line)}
+.gifs figcaption{color:var(--mute);font-size:13px;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600}
+footer{padding:36px 0;border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-align:center}
+@media(max-width:780px){.hero,.demo{grid-template-columns:1fr}.hero{padding-top:40px}nav .l{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#"><img src="favicon.svg" alt="">TokenReel</a>
+  <span class="sp"></span>
+  <a class="l" href="#demo">Demo</a><a class="l" href="#modes">Modes</a><a class="l" href="#start">Quick start</a>
+  <a class="btn p" href="https://github.com/sunilgentyala/tokenreel">GitHub</a>
+</div></nav>
+
+<main class="wrap">
+<div class="hero">
+  <div>
+    <h1>Write the script. Get a <span>Short or Reel</span> that animates your code, flows and math.</h1>
+    <p class="lead">Runs on your machine. No watermark, no cloud TTS, no API keys. Your script never leaves the laptop.</p>
+    <div class="cta"><a class="btn p" href="#start">Get started</a><a class="btn" href="#demo">Try the planner</a></div>
+    <div class="install"><code id="cmd">pip install tokenreel</code><button id="copy" type="button">Copy</button></div>
+  </div>
+  <div class="phone">
+    <video src="assets/demo.mp4" poster="assets/demo.gif" autoplay muted loop playsinline controls aria-label="TokenReel sample video"></video>
+  </div>
+</div>
+
+<section id="demo">
+  <h2>Demo: see how your text becomes scenes</h2>
+  <p class="sub">Edit the script on the left. The right side shows which scene type each part would become.</p>
+  <div class="demo">
+    <textarea id="src" spellcheck="false" aria-label="Script">A hash map stores keys and values for fast lookup. First hash the key. Then jump to the bucket. Finally compare the stored key.
+
+Lookup cost is O(1) on average, where load = n / m.
+
+```python
+cache = {}
+cache["user"] = 42  # store
+print(cache["user"])
+```
+
+![Load factor chart](images/chart.png)</textarea>
+    <div id="out" aria-live="polite"></div>
+  </div>
+  <p class="note">This is a simplified in-browser preview of the planner so you can see the idea. Real planning, narration, captions and rendering happen in the CLI (<code>tokenreel plan</code>, <code>tokenreel render</code>) on your machine.</p>
+</section>
+
+<section id="what">
+  <h2>What it does</h2>
+  <p class="sub">TokenReel plans scenes with NLP, then draws, narrates and captions them at 1080x1920.</p>
+  <div class="grid">
+    <div class="card"><span class="tag">Prose</span><h3>Explainer cards</h3><p>Keyword chips, optionally over moving b-roll.</p></div>
+    <div class="card"><span class="tag">First, then, finally</span><h3>Flow diagrams</h3><p>Numbered steps with arrows.</p></div>
+    <div class="card"><span class="tag">x = n / m</span><h3>Math cards</h3><p>Spoken as words: "n over m".</p></div>
+    <div class="card"><span class="tag">Fenced code</span><h3>Code panels</h3><p>Line numbers and syntax colors.</p></div>
+    <div class="card"><span class="tag">Image line</span><h3>Image scenes</h3><p>Slow zoom over a blurred fill, caption narrated.</p></div>
+    <div class="card"><span class="tag">voice.mp3</span><h3>Your own audio</h3><p>Transcribed locally, captions timed to the real words.</p></div>
+  </div>
+</section>
+
+<section id="modes">
+  <h2>Modes</h2>
+  <p class="sub">Real output from the project's own demos.</p>
+  <div class="gifs">
+    <figure><img src="assets/demo.gif" alt="Text to video" loading="lazy"><figcaption>Text, flow, math, code</figcaption></figure>
+    <figure><img src="assets/demo_image.gif" alt="Image to video" loading="lazy"><figcaption>Image to video</figcaption></figure>
+    <figure><img src="assets/demo_audio.gif" alt="Audio to video" loading="lazy"><figcaption>Audio to video</figcaption></figure>
+    <figure><img src="assets/demo_broll.gif" alt="B-roll backgrounds" loading="lazy"><figcaption>B-roll backgrounds</figcaption></figure>
+  </div>
+</section>
+
+<section id="why">
+  <h2>Why it is different</h2>
+  <table>
+    <tr><th></th><th>TokenReel</th><th>Typical stock-footage generators</th></tr>
+    <tr><td>Shows your actual code, flow and math</td><td>Yes, drawn from your text</td><td>Rarely</td></tr>
+    <tr><td>Where your script goes</td><td>Stays on your machine</td><td>Often sent to hosted services</td></tr>
+    <tr><td>Accounts and API keys</td><td>None</td><td>Often needed</td></tr>
+    <tr><td>Watermark</td><td>None</td><td>Varies</td></tr>
+    <tr><td>Untrusted scripts</td><td>Hardened ffmpeg</td><td>Usually not a design goal</td></tr>
+  </table>
+  <p class="note">A comparison of design goals, not a claim that other tools are worse.</p>
+</section>
+
+<section id="start">
+  <h2>Quick start</h2>
+  <p class="sub">Needs Python 3.10+ and <a href="https://ffmpeg.org">ffmpeg</a> for video.</p>
+<pre>pip install "tokenreel[render,tts,align]"
+tokenreel render examples/demo.md --audio --align --burn   # narrated, captioned video
+tokenreel audio voice.mp3 --burn                            # video from your own recording
+tokenreel transcribe voice.mp3 --format srt --out captions.srt</pre>
+  <p class="note">Narration needs the Kokoro model files in <code>~/.tokenreel/models</code>. Full instructions are in the <a href="https://github.com/sunilgentyala/tokenreel#quick-start">README</a>.</p>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">TokenReel is Apache-2.0 licensed. <a href="https://github.com/sunilgentyala/tokenreel">Source</a> | <a href="https://pypi.org/project/tokenreel/">PyPI</a> | <a href="https://github.com/sunilgentyala/tokenreel/issues/new?template=feedback.yml">Feedback</a></div>
+</footer>
+
+<script>
+(function(){
+  var src=document.getElementById('src'),out=document.getElementById('out');
+  function esc(s){return s.replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+  function plan(t){
+    var scenes=[],lines=t.split('\n'),i=0,buf=[];
+    function flush(){
+      var p=buf.join(' ').trim();buf=[];if(!p)return;
+      if(/\bfirst\b/i.test(p)&&/\bthen\b/i.test(p)){
+        var steps=p.split(/(?<=[.!?])\s+/);
+        scenes.push({k:'flow',t:steps.filter(function(s){return /^(first|then|next|finally)\b/i.test(s)}).map(function(s,n){return (n+1)+'. '+s.replace(/^(first|then|next|finally),?\s*/i,'')}).join('\n')||p});
+        var rest=steps.filter(function(s){return !/^(first|then|next|finally)\b/i.test(s)}).join(' ');
+        if(rest)scenes.unshift({k:'text',t:rest});
+      }else if(/[=]|O\([^)]*\)|\b\d+\s*[\/*^+-]\s*\d+/.test(p)){scenes.push({k:'math',t:p})}
+      else scenes.push({k:'text',t:p});
+    }
+    while(i<lines.length){
+      var l=lines[i];
+      if(/^```/.test(l)){flush();var code=[];i++;while(i<lines.length&&!/^```/.test(lines[i]))code.push(lines[i++]);scenes.push({k:'code',t:code.join('\n')});}
+      else if(/^!\[[^\]]*\]\([^)]+\)\s*$/.test(l)){flush();scenes.push({k:'image',t:l.match(/!\[([^\]]*)\]/)[1]||'image'});}
+      else if(!l.trim())flush();
+      else buf.push(l);
+      i++;
+    }
+    flush();return scenes;
+  }
+  var names={text:'Explainer',flow:'Flow',math:'Math',code:'Code',image:'Image'};
+  function draw(){
+    var s=plan(src.value);
+    out.innerHTML=s.length?s.map(function(x,n){var c=x.k==='image'?'':x.k;return '<div class="scene '+c+'" style="animation-delay:'+n*60+'ms"><b>'+(n+1)+'. '+names[x.k]+'</b><p>'+esc(x.t)+'</p></div>'}).join(''):'<p class="note">Type some text to see scenes.</p>';
+  }
+  src.addEventListener('input',draw);draw();
+  document.getElementById('copy').addEventListener('click',function(){
+    var b=this;navigator.clipboard.writeText(document.getElementById('cmd').textContent).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)});
+  });
+})();
+</script>
+</body>
+</html>

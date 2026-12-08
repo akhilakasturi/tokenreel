@@ -74,9 +74,8 @@ def main(argv=None) -> int:
         with open(a.file, encoding="utf-8") as f:
             print(to_srt(estimate_timings(f.read())))
     elif a.cmd == "render":
-        from .render import render
-
         from . import broll as b
+        from .render import render
 
         with open(a.file, encoding="utf-8") as f:
             scenes = plan(f.read())
@@ -106,11 +105,14 @@ def main(argv=None) -> int:
         print(mp4, srt, sep="\n")
     elif a.cmd == "transcribe":
         from pathlib import Path
-        from .transcription import transcribe_file, format_transcript
         from subprocess import SubprocessError
+
+        from .transcription import format_transcript, transcribe_file
 
         try:
             words, _ = transcribe_file(a.file, None if a.language == "auto" else a.language)
+            if not words:
+                raise ValueError("no speech was recognized in the audio")
             output = format_transcript(words, a.format)
             if a.out:
                 Path(a.out).write_text(output, encoding="utf-8")

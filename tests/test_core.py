@@ -1,4 +1,5 @@
 import itertools
+from pathlib import Path
 
 import pytest
 
@@ -149,7 +150,7 @@ def test_broll_generate_is_cached(tmp_path, monkeypatch):
     def fake_run(argv, **kw):
         calls.append(argv)
         out = argv[argv.index("--output") + 1]
-        open(out, "wb").write(b"x")
+        Path(out).write_bytes(b"x")
 
     monkeypatch.setattr(broll.subprocess, "run", fake_run)
     monkeypatch.setattr(broll, "preset_argv", lambda b, p, out, s, env=None: ["g", "--output", str(out)])
@@ -193,7 +194,7 @@ def test_prepare_image_confined_and_typed(tmp_path):
     with pytest.raises(UnsafePath):
         prepare_image("x.gif", tmp_path, work, 0)
     (tmp_path / "fake.png").write_bytes(b"not an image")
-    with pytest.raises(Exception):
+    with pytest.raises((OSError, ValueError)):
         prepare_image("fake.png", tmp_path, work, 0)
 
 

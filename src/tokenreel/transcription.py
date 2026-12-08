@@ -1,6 +1,6 @@
 """Standalone local speech transcription and export."""
-from dataclasses import asdict
 import json
+from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
