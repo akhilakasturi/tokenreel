@@ -41,6 +41,25 @@ def main(argv=None) -> int:
     tr.add_argument("--language", default="en")
     tr.add_argument("--format", choices=["txt", "json", "srt", "vtt"], default="txt")
     tr.add_argument("--out", help="output file (default: stdout)")
+    for name in ("generate", "animate"):
+        g = sub.add_parser(name, help="generate a full AI clip using local Wan2.1 MLX")
+        g.add_argument("prompt")
+        if name == "animate":
+            g.add_argument("--image", required=True)
+        g.add_argument("--out", required=True)
+        g.add_argument("--size", choices=["832x480", "480x832"], default="832x480")
+        g.add_argument("--frames", type=int, default=33)
+        g.add_argument("--steps", type=int, default=20)
+        g.add_argument("--seed", type=int, default=42)
+        g.add_argument("--negative", default="")
+    paper = sub.add_parser("paper", help="extract a reviewable paper storyboard")
+    paper.add_argument("file")
+    paper.add_argument("--out", required=True)
+    visual = sub.add_parser("reveal", help="progressively reveal flow or equation steps")
+    visual.add_argument("items", nargs="+")
+    visual.add_argument("--kind", choices=["flow", "math"], default="flow")
+    visual.add_argument("--out", required=True)
+    sub.add_parser("studio", help="launch local storyboard preview and rendering UI")
     sub.add_parser("feedback", help="print the feedback link and a paste-ready environment line (nothing is sent)")
     sub.add_parser("doctor", help="check what is installed and what each feature needs")
     a = ap.parse_args(argv)
@@ -99,6 +118,29 @@ def main(argv=None) -> int:
                 print(output, end="")
         except (ValueError, ImportError, OSError, SubprocessError) as e:
             print(f"transcribe: {e}", file=sys.stderr)
+            return 2
+    elif a.cmd in {"generate", "animate", "paper", "reveal", "studio"}:
+        from pathlib import Path
+        from subprocess import SubprocessError
+
+        try:
+            if a.cmd in {"generate", "animate"}:
+                from .generative import generate
+                print(generate(a.prompt, a.out, image=getattr(a, "image", None),
+                               size=a.size, frames=a.frames, steps=a.steps,
+                               seed=a.seed, negative=a.negative))
+            elif a.cmd == "paper":
+                from .paper import read_paper, storyboard
+                with Path(a.out).open("x", encoding="utf-8") as handle:
+                    handle.write(storyboard(read_paper(a.file)))
+            elif a.cmd == "reveal":
+                from .visuals import reveal
+                print(reveal(a.items, a.out, kind=a.kind))
+            else:
+                from .studio import launch
+                launch()
+        except (ValueError, RuntimeError, OSError, ImportError, SubprocessError) as e:
+            print(f"{a.cmd}: {e}", file=sys.stderr)
             return 2
     elif a.cmd == "feedback":
         import platform

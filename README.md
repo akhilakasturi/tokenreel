@@ -309,3 +309,25 @@ diagrams, more voices and languages, a 16:9 layout. Vote with a thumbs-up on iss
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+## Experimental multimodal tools
+
+These are initial local workflows, not a complete video editor. For full-frame AI clips, configure the existing MLX Wan2.1 checkout and model environment (Apple Silicon):
+
+```bash
+tokenreel generate "A spacecraft landing" --out clip.mp4
+tokenreel animate "Slow camera motion" --image character.png --out animated.mp4
+````
+
+Reference-image animation does not guarantee identity consistency or lip sync. CUDA, Wan2.2 and LTX full-frame providers are not yet implemented. Model downloads may occur on first use.
+
+```bash
+pip install "tokenreel[render,paper,studio]"
+tokenreel reveal "Client" "Load balancer" "Database" --out flow.mp4
+tokenreel reveal "x + 2 = 5" "x = 5 - 2" "x = 3" --kind math --out math.mp4
+tokenreel paper manuscript.pdf --out storyboard.md
+tokenreel render storyboard.md --burn
+tokenreel studio
+```
+
+Paper extraction is heuristic and extractive, not scientific summarization; review the storyboard before rendering. PDF extraction is text-only, with no OCR or figure extraction. The local studio previews scene JSON and renders an editable script; it does not yet provide a multitrack timeline. Reveals are stepwise, not LaTeX morphing or arbitrary graph animation. Studio output directories persist until removed by the user.
