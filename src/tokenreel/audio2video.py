@@ -27,10 +27,17 @@ def stage_audio(src: str | Path, work: Path) -> tuple[str, Path]:
         raise ValueError("audio must be an .mp3 or .wav file")
     if not p.is_file() or p.stat().st_size > MAX_BYTES:
         raise ValueError("audio file missing or larger than 200 MB")
+    # Decode at most one second beyond the limit so oversized audio is bounded.
+    # Check decoded duration before invoking the recognizer.
     voice = f"voice{p.suffix.lower()}"
     shutil.copyfile(p, work / voice)
     run(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", voice,
-         "-ac", "1", "-ar", "16000", "-vn", "speech16k.wav"], cwd=work)
+         "-ac", "1", "-ar", "16000", "-vn", "-t", str(MAX_SECONDS + 1), "speech16k.wav"], cwd=work)
+    import wave
+
+    with wave.open(str(work / "speech16k.wav"), "rb") as decoded:
+        if decoded.getnframes() > MAX_SECONDS * decoded.getframerate():
+            raise ValueError(f"audio exceeds the {MAX_SECONDS}s limit")
     return voice, work / "speech16k.wav"
 
 

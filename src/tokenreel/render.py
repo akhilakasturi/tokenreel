@@ -236,6 +236,8 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
     uses your own recorded audio (already inside workdir) instead of narrating. Returns (mp4, srt)."""
     from .timing import spoken_form, to_ass, to_srt
 
+    if not scenes or any(not sc.text.strip() for sc in scenes):
+        raise ValueError("render requires non-empty scenes")
     work = Path(workdir).resolve()
     work.mkdir(parents=True, exist_ok=True)
     words, durs, wavs, t0 = [], [], [], 0.0

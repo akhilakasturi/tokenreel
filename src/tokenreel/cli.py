@@ -36,6 +36,11 @@ def main(argv=None) -> int:
     v.add_argument("--plain-captions", action="store_true")
     v.add_argument("--music", help="background music (.mp3 or .wav) that ducks under your voice")
     v.add_argument("--music-volume", type=float, default=0.12)
+    tr = sub.add_parser("transcribe", help="transcribe audio locally without rendering video")
+    tr.add_argument("file")
+    tr.add_argument("--language", default="en")
+    tr.add_argument("--format", choices=["txt", "json", "srt", "vtt"], default="txt")
+    tr.add_argument("--out", help="output file (default: stdout)")
     sub.add_parser("feedback", help="print the feedback link and a paste-ready environment line (nothing is sent)")
     sub.add_parser("doctor", help="check what is installed and what each feature needs")
     a = ap.parse_args(argv)
@@ -80,6 +85,21 @@ def main(argv=None) -> int:
             print(f"audio: {e}", file=sys.stderr)
             return 2
         print(mp4, srt, sep="\n")
+    elif a.cmd == "transcribe":
+        from pathlib import Path
+        from .transcription import transcribe_file, format_transcript
+        from subprocess import SubprocessError
+
+        try:
+            words, _ = transcribe_file(a.file, None if a.language == "auto" else a.language)
+            output = format_transcript(words, a.format)
+            if a.out:
+                Path(a.out).write_text(output, encoding="utf-8")
+            else:
+                print(output, end="")
+        except (ValueError, ImportError, OSError, SubprocessError) as e:
+            print(f"transcribe: {e}", file=sys.stderr)
+            return 2
     elif a.cmd == "feedback":
         import platform
 

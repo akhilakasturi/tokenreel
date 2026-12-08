@@ -200,6 +200,18 @@ tokenreel audio voice.mp3 --burn
   multilingual model such as `small`.
 - Limits: `.mp3` or `.wav`, up to 200 MB and 10 minutes. The MCP server does not take audio files.
 
+## Standalone transcription
+
+Install `pip install "tokenreel[align]"` and FFmpeg. Transcribe locally without rendering a video:
+
+```bash
+tokenreel transcribe voice.mp3 --format txt --out transcript.txt
+tokenreel transcribe voice.wav --format srt --out captions.srt
+tokenreel transcribe voice.wav --format json
+```
+
+Formats: `txt`, `json` (word timestamps), `srt`, and `vtt`. The existing MP3/WAV, 200 MB and 10 minute limits apply. Model download is required on first use unless cached. For language auto-detection use a multilingual model (e.g. `TOKENREEL_WHISPER_MODEL=small`) and `--language auto`.
+
 ## Background music
 
 ```bash
