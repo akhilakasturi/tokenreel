@@ -61,8 +61,20 @@ def scenes_from_words(words: list[Word], total: float) -> tuple[list[Scene], lis
     for sc in scenes:
         starts.append(0.0 if not starts else words[min(k, len(words) - 1)].start)
         k += len(sc.text.split())
-    ends = starts[1:] + [total]
-    return scenes, [max(0.5, round(e - s, 3)) for s, e in zip(starts, ends)]
+    # Merge very short scenes instead of extending the original audio timeline.
+    merged, boundaries = [], []
+    for scene, start in zip(scenes, starts):
+        if merged and start - boundaries[-1] < 0.5:
+            merged[-1] = _make("text", merged[-1].text + " " + scene.text)
+        else:
+            merged.append(scene)
+            boundaries.append(start)
+    if len(merged) > 1 and total - boundaries[-1] < 0.5:
+        last = merged.pop()
+        boundaries.pop()
+        merged[-1] = _make("text", merged[-1].text + " " + last.text)
+    ends = boundaries[1:] + [total]
+    return merged, [e - s for s, e in zip(boundaries, ends)]
 
 
 def make(src: str | Path, workdir: str | Path, language: str | None = "en", out_name: str = "out.mp4",
