@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import math
 import shutil
-import wave
 import textwrap
+import wave
 from pathlib import Path
 
 from .safe_ffmpeg import run
