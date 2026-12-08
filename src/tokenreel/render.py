@@ -5,7 +5,9 @@ and ffmpeg call stay inside a confined working directory.
 """
 from __future__ import annotations
 
+import math
 import shutil
+import wave
 import textwrap
 from pathlib import Path
 
@@ -225,6 +227,21 @@ def _segment(work: Path, i: int, dur: float, clip: str | None) -> str:
     return seg
 
 
+def _pad_narration(path: Path, duration: float) -> None:
+    """Pad PCM narration to the scene duration with actual silent samples."""
+    with wave.open(str(path), "rb") as src:
+        params = src.getparams()
+        frames = src.readframes(src.getnframes())
+    missing = max(0, round(duration * params.framerate) - params.nframes)
+    if not missing:
+        return
+    # PCM WAV uses unsigned samples at 8 bits, signed samples otherwise.
+    sample = b"\x80" if params.sampwidth == 1 else b"\x00" * params.sampwidth
+    with wave.open(str(path), "wb") as dst:
+        dst.setparams(params)
+        dst.writeframes(frames + sample * params.nchannels * missing)
+
+
 def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", audio: bool = False,
            align: bool = False, burn: bool = False, highlight: bool = True,
            broll: dict[int, Path] | None = None, music: str | Path | None = None, music_volume: float = 0.18,
@@ -238,6 +255,16 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
 
     if not scenes or any(not sc.text.strip() for sc in scenes):
         raise ValueError("render requires non-empty scenes")
+    if Path(out_name).name != out_name or not out_name.lower().endswith(".mp4") or out_name.startswith("-"):
+        raise ValueError("output name must be a local MP4 filename")
+    if align and not audio:
+        raise ValueError("alignment requires narration")
+    if timed:
+        durations, _, voice_name = timed
+        if len(durations) != len(scenes) or any(not math.isfinite(d) or d <= 0 for d in durations):
+            raise ValueError("timed rendering requires one positive finite duration per scene")
+        if voice_name not in {"voice.wav", "voice.mp3"}:
+            raise ValueError("timed audio must be staged as voice.wav or voice.mp3")
     work = Path(workdir).resolve()
     work.mkdir(parents=True, exist_ok=True)
     words, durs, wavs, t0 = [], [], [], 0.0
@@ -260,6 +287,7 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
 
                 ws = aligner.align(wav, spoken.split(), offset=t0)
             words += ws or tts.calibrated_words(spoken, clip, offset=t0)
+            _pad_narration(wav, dur)
         else:
             ws = estimate_timings(spoken, offset=t0)
             dur = max(3.5 if sc.kind == "image" else 1.5, ws[-1].end - t0)
@@ -288,15 +316,15 @@ def render(scenes: list[Scene], workdir: str | Path, out_name: str = "out.mp4", 
         lines.append(f"file 'scene{len(scenes) - 1:03}.png'")
     (work / "list.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     cmd = ["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file",
-           "-f", "concat", "-safe", "0", "-i", str(work / "list.txt")]
+           "-f", "concat", "-safe", "1", "-i", str(work / "list.txt")]
     if timed:
         cmd += ["-protocol_whitelist", "file", "-i", voice, "-c:a", "aac", "-shortest"]
     elif audio:
         alines = []
-        for wav, dur in zip(wavs, durs):
-            alines += [f"file '{wav}'", f"duration {dur:.3f}"]
+        for wav in wavs:
+            alines.append(f"file '{wav}'")
         (work / "alist.txt").write_text("\n".join(alines) + "\n", encoding="utf-8")
-        cmd += ["-protocol_whitelist", "file", "-f", "concat", "-safe", "0", "-i", str(work / "alist.txt"),
+        cmd += ["-protocol_whitelist", "file", "-f", "concat", "-safe", "1", "-i", str(work / "alist.txt"),
                 "-c:a", "aac", "-shortest"]
     srt = work / "captions.srt"
     srt.write_text(to_srt(words), encoding="utf-8")
