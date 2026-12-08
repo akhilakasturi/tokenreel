@@ -8,6 +8,7 @@ except the one-time download of the Whisper model from the Hugging Face hub.
 from __future__ import annotations
 
 import shutil
+import subprocess
 from pathlib import Path
 
 from .safe_ffmpeg import run
@@ -31,8 +32,11 @@ def stage_audio(src: str | Path, work: Path) -> tuple[str, Path]:
     # Check decoded duration before invoking the recognizer.
     voice = f"voice{p.suffix.lower()}"
     shutil.copyfile(p, work / voice)
-    run(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", voice,
-         "-ac", "1", "-ar", "16000", "-vn", "-t", str(MAX_SECONDS + 1), "speech16k.wav"], cwd=work)
+    try:
+        run(["ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", voice,
+             "-ac", "1", "-ar", "16000", "-vn", "-t", str(MAX_SECONDS + 1), "speech16k.wav"], cwd=work)
+    except subprocess.CalledProcessError:
+        raise ValueError("could not decode the audio file (empty, corrupt or not really an mp3/wav)") from None
     import wave
 
     with wave.open(str(work / "speech16k.wav"), "rb") as decoded:

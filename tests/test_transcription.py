@@ -55,3 +55,21 @@ def test_doctor_respects_model_directory(tmp_path, monkeypatch):
     for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
         (tmp_path / name).touch()
     assert next(ok for name, ok, _ in checks() if name == "voice model files")
+
+
+def test_undecodable_audio_gives_friendly_error(tmp_path, monkeypatch):
+    import subprocess
+
+    from tokenreel import audio2video
+
+    src = tmp_path / "empty.mp3"
+    src.write_bytes(b"")
+    work = tmp_path / "work"
+    work.mkdir()
+
+    def fake_run(cmd, cwd):
+        raise subprocess.CalledProcessError(3199971767, cmd)
+
+    monkeypatch.setattr(audio2video, "run", fake_run)
+    with pytest.raises(ValueError, match="could not decode"):
+        audio2video.stage_audio(src, work)
