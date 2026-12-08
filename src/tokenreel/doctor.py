@@ -13,7 +13,7 @@ def _mod(name: str) -> bool:
 
 
 def checks() -> list[tuple[str, bool, str]]:
-    models = Path.home() / ".tokenreel" / "models"
+    models = Path(os.environ.get("TOKENREEL_MODELS", Path.home() / ".tokenreel" / "models"))
     wan = os.environ.get("TOKENREEL_WAN_DIR", "")
     apple = platform.system() == "Darwin" and platform.machine() == "arm64"
     return [
