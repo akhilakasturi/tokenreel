@@ -3,7 +3,7 @@ import hashlib
 import re
 from pathlib import Path
 
-DOI = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+", re.I)
+DOI = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+", re.IGNORECASE)
 
 
 def metadata(path, text):
