@@ -1,8 +1,8 @@
 """Optional local Wan2.1 MLX full-frame video generation."""
-from pathlib import Path
 import os
 import subprocess
 import sys
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
@@ -24,6 +24,8 @@ def command(prompt, output, *, image=None, size="832x480", frames=33,
             str(script), prompt, "--size", size, "--frames", str(frames),
             "--steps", str(steps), "--seed", str(seed), "--quantize", "8",
             "--output", str(output)]
+    if not image:
+        argv += ["--model", "t2v-1.3B"]  # same small model the b-roll preset uses
     if negative:
         argv += ["--n-prompt", negative]
     if image:

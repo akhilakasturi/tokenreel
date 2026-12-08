@@ -133,8 +133,9 @@ def main(argv=None) -> int:
                                seed=a.seed, negative=a.negative))
             elif a.cmd == "paper":
                 from .paper import read_paper, storyboard
+                board = storyboard(read_paper(a.file))  # build first so a failure leaves no empty file
                 with Path(a.out).open("x", encoding="utf-8") as handle:
-                    handle.write(storyboard(read_paper(a.file)))
+                    handle.write(board)
             elif a.cmd == "reveal":
                 from .visuals import reveal
                 print(reveal(a.items, a.out, kind=a.kind))

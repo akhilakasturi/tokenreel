@@ -2,8 +2,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .safe_ffmpeg import run
 from .render import draw_scene
+from .safe_ffmpeg import run
 from .segment import Scene
 
 

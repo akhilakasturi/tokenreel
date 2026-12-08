@@ -6,8 +6,9 @@ from .segment import plan
 
 
 def launch():
-    import gradio as gr
     import json
+
+    import gradio as gr
 
     def preview(script):
         return json.dumps([s.__dict__ for s in plan(script)], indent=2)
