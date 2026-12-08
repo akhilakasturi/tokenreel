@@ -92,6 +92,8 @@ def main(argv=None) -> int:
 
         try:
             words, _ = transcribe_file(a.file, None if a.language == "auto" else a.language)
+            if not words:
+                raise ValueError("no speech was recognized in the audio")
             output = format_transcript(words, a.format)
             if a.out:
                 Path(a.out).write_text(output, encoding="utf-8")

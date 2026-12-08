@@ -73,3 +73,13 @@ def test_undecodable_audio_gives_friendly_error(tmp_path, monkeypatch):
     monkeypatch.setattr(audio2video, "run", fake_run)
     with pytest.raises(ValueError, match="could not decode"):
         audio2video.stage_audio(src, work)
+
+
+def test_transcribe_cli_reports_no_speech(tmp_path, monkeypatch, capsys):
+    from tokenreel import cli, transcription
+
+    monkeypatch.setattr(transcription, "transcribe_file", lambda *a, **k: ([], 0.0))
+    out = tmp_path / "t.txt"
+    assert cli.main(["transcribe", "x.wav", "--out", str(out)]) == 2
+    assert "no speech" in capsys.readouterr().err
+    assert not out.exists()
